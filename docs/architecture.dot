@@ -1,0 +1,27 @@
+digraph G {
+  rankdir=LR;
+  graph [fontname="Helvetica", fontsize=12, pad=0.4, nodesep=0.6, ranksep=0.9, bgcolor="white", label="Equipment Loan API - Track C (Serverless), AWS Learner Lab, us-east-1", labelloc=t, fontsize=16];
+  node  [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#F4F6F8", color="#5B6770", margin="0.2,0.12"];
+  edge  [fontname="Helvetica", fontsize=10, color="#34495E"];
+
+  client [label="Client\n(curl / Postman)", fillcolor="#FFFFFF"];
+
+  subgraph cluster_aws {
+    label="AWS Account (Learner Lab)  |  Region us-east-1"; style="rounded,dashed"; color="#8A99A6"; fontname="Helvetica"; fontsize=11;
+
+    apigw  [label="API Gateway (HTTP API)\nequipment-loan-api\n\nPOST   /equipment\nGET    /equipment/{id}\nPUT    /equipment/{id}\nDELETE /equipment/{id}", fillcolor="#FDEBD0"];
+    lambda [label="Lambda\nequipment-api\nPython 3.12\nhandler: app.handler\nenv: TABLE_NAME=Equipment", fillcolor="#D5F5E3"];
+    ddb    [label="DynamoDB\ntable: Equipment\nPK: id (String)\non-demand capacity", fillcolor="#D6EAF8"];
+    logs   [label="CloudWatch Logs\n/aws/lambda/equipment-api", fillcolor="#EBDEF0"];
+    iam    [label="IAM role: LabRole\n(execution role of Lambda;\nLearner Lab does not allow\ncreating new roles)", shape=note, fillcolor="#FCF3CF"];
+  }
+
+  client -> apigw  [label="1. HTTPS request\n(TLS)"];
+  apigw  -> lambda [label="2. invoke (proxy, payload v2.0)\nresource policy: apigateway.amazonaws.com\nmay call lambda:InvokeFunction"];
+  lambda -> ddb    [label="3. PutItem / GetItem /\nUpdateItem / DeleteItem"];
+  ddb    -> lambda [label="4. item / result", style=dashed];
+  lambda -> apigw  [label="5. JSON response\n(201 / 200 / 400 / 404)", style=dashed];
+  apigw  -> client [label="6. HTTPS response", style=dashed];
+  lambda -> logs   [label="logs", style=dotted];
+  iam    -> lambda [label="assumed by", style=dotted, arrowhead=none];
+}
