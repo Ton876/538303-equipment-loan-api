@@ -1,0 +1,44 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Equipment Loan API (Track C) - API Gateway HTTP API + Lambda + DynamoDB
+
+Globals:
+  Function:
+    Timeout: 10
+    Runtime: python3.12
+
+Resources:
+  EquipmentTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      TableName: Equipment
+      PrimaryKey:
+        Name: id
+        Type: String
+
+  EquipmentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: equipment-api
+      CodeUri: lambda/
+      Handler: app.handler
+      Environment:
+        Variables:
+          TABLE_NAME: Equipment
+          DYNAMODB_ENDPOINT: ""
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EquipmentTable
+      Events:
+        CreateItem:
+          Type: HttpApi
+          Properties: {Path: /equipment, Method: POST}
+        GetItem:
+          Type: HttpApi
+          Properties: {Path: "/equipment/{id}", Method: GET}
+        UpdateItem:
+          Type: HttpApi
+          Properties: {Path: "/equipment/{id}", Method: PUT}
+        DeleteItem:
+          Type: HttpApi
+          Properties: {Path: "/equipment/{id}", Method: DELETE}
