@@ -1,0 +1,28 @@
+digraph G {
+  rankdir=LR;
+  graph [fontname="Helvetica", pad=0.4, nodesep=0.5, ranksep=0.8, label="Lingkungan uji Week 12: AWS SAM CLI + DynamoDB Local di AWS Cloud9", labelloc=t, fontsize=16];
+  node  [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#F4F6F8", color="#5B6770", margin="0.2,0.12"];
+  edge  [fontname="Helvetica", fontsize=10, color="#34495E"];
+
+  subgraph cluster_aws {
+    label="AWS Academy account 8716-6067-1412  |  us-east-1"; style="rounded,dashed"; color="#8A99A6"; fontsize=11;
+    subgraph cluster_c9 {
+      label="AWS Cloud9 (EC2 instance, MicroservicesIDE)"; style="rounded"; color="#5B6770"; fontsize=11;
+      client [label="curl\ntest/smoke_test.sh", fillcolor="#FFFFFF"];
+      sam    [label="sam local start-api\n(emulasi API Gateway HTTP API)\nhttp://127.0.0.1:3000\n4 route CRUD", fillcolor="#FDEBD0"];
+      subgraph cluster_net {
+        label="Docker network: sam-net"; style="rounded,dotted"; color="#8A99A6"; fontsize=10;
+        lambda [label="Container Lambda\npublic.ecr.aws/lambda/python:3.12\napp.handler", fillcolor="#D5F5E3"];
+        ddb    [label="Container amazon/dynamodb-local\nhttp://dynamodb-local:8000\ntabel: Equipment", fillcolor="#D6EAF8"];
+      }
+    }
+    blocked [label="Ditolak di akun lab:\nLambda (tidak ada LabRole,\nCreateRole ditolak),\nAPI Gateway HTTP API,\nDynamoDB CreateTable", shape=note, fillcolor="#FADBD8"];
+  }
+
+  client -> sam    [label="1. HTTP request"];
+  sam    -> lambda [label="2. invoke\n(event payload v2.0)"];
+  lambda -> ddb    [label="3. boto3\nPut/Get/Update/DeleteItem"];
+  ddb    -> lambda [style=dashed];
+  lambda -> sam    [style=dashed, label="4. JSON"];
+  sam    -> client [style=dashed, label="5. HTTP response"];
+}

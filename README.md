@@ -21,7 +21,7 @@ Lambda (Python 3.12, role: LabRole)
 DynamoDB (tabel: Equipment)
 ```
 
-Log Lambda masuk ke CloudWatch Logs. Diagram lengkap ada di `docs/architecture.png`.
+Log Lambda masuk ke CloudWatch Logs. Diagram lengkap ada di `docs/architecture.png` (rancangan) dan `docs/test-environment.png` (lingkungan uji Week 12).
 
 ## Data entity: Equipment
 
@@ -49,6 +49,9 @@ Error: 400 kalau input salah, 404 kalau `id` tidak ada.
 
 ```
 lambda/app.py          kode Lambda (semua endpoint)
+template.yaml          template AWS SAM (API Gateway HTTP API + Lambda + DynamoDB)
+local/start_local.sh   jalankan API lokal: SAM CLI + DynamoDB Local
+local/env.json         environment variable untuk mode lokal
 deploy/deploy.sh       bikin semua resource AWS lewat AWS CLI
 deploy/teardown.sh     hapus semua resource (biar kredit tidak kepakai)
 test/smoke_test.sh     tes keempat endpoint pakai curl
@@ -56,16 +59,39 @@ docs/                  diagram arsitektur dan design brief
 evidence/              screenshot dan output tes dari AWS
 ```
 
-## Rencana deployment
+## Kendala di AWS Academy
 
-Semua dijalankan di AWS CloudShell dari akun Learner Lab (region `us-east-1`).
+Saat dicoba (26 Nov 2026), akun lab tidak mengizinkan resource inti Track C:
 
-1. Start Lab, tunggu indikator AWS hijau, buka CloudShell.
-2. `git clone` repo ini.
-3. `bash deploy/deploy.sh` (bikin tabel DynamoDB, Lambda, dan API Gateway, lalu menampilkan URL API).
-4. `API_URL=<url> bash test/smoke_test.sh` untuk tes koneksi dan CRUD.
-5. Ambil screenshot dan simpan outputnya di `evidence/`.
-6. `bash deploy/teardown.sh` kalau sudah selesai.
+- role `LabRole` tidak ada, dan `iam:CreateRole` ditolak, jadi Lambda tidak punya execution role
+- API Gateway HTTP API (`apigatewayv2`) ditolak
+- `dynamodb:CreateTable` ditolak (AccessDenied)
+- CloudShell tidak bisa dibuka
+
+Buktinya ada di `evidence/01-akses-aws-ditolak.jpg`. Karena itu, untuk Week 12 API dijalankan dengan **AWS SAM CLI + DynamoDB Local** di AWS Cloud9 (EC2 di akun yang sama). Cara ini sudah dinyatakan boleh oleh dosen untuk kendala yang sama. Kode Lambda dan template SAM-nya sama persis dengan yang akan dipakai di AWS asli.
+
+## Cara menjalankan
+
+### A. Lokal (dipakai untuk Week 12)
+
+Butuh Docker dan AWS SAM CLI (sudah ada di Cloud9).
+
+```bash
+bash local/start_local.sh          # DynamoDB Local + sam local start-api di port 3000
+API_URL=http://127.0.0.1:3000 bash test/smoke_test.sh
+```
+
+### B. AWS asli (kalau akses sudah tersedia)
+
+```bash
+sam deploy --guided                # pakai template.yaml
+# atau, dengan AWS CLI saja:
+bash deploy/deploy.sh
+API_URL=<url dari output> bash test/smoke_test.sh
+bash deploy/teardown.sh            # hapus resource setelah selesai
+```
+
+`deploy.sh` memakai `LabRole` sebagai execution role. Di akun yang punya izin IAM, `sam deploy` akan membuat role sendiri dengan `DynamoDBCrudPolicy` dari template.
 
 ## IAM dan keamanan
 
