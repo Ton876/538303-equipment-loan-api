@@ -7,7 +7,9 @@ import boto3
 from botocore.exceptions import ClientError
 
 TABLE_NAME = os.environ.get("TABLE_NAME", "Equipment")
-table = boto3.resource("dynamodb").Table(TABLE_NAME)
+# DYNAMODB_ENDPOINT is only set when running against DynamoDB Local
+ENDPOINT = os.environ.get("DYNAMODB_ENDPOINT") or None
+table = boto3.resource("dynamodb", endpoint_url=ENDPOINT).Table(TABLE_NAME)
 
 ALLOWED_STATUS = {"available", "borrowed"}
 
